@@ -27,9 +27,22 @@ class _partialmethod(partialmethod):
     Introduced by https://github.com/odoo/odoo/commit/36544651f2049bcf18777091dbf02c9631b33243
     """
 
-    def __init__(self, func, *args, **keywords):
-        self.__name__ = keywords.pop("__name__", None)
-        super().__init__(func, *args, **keywords)
+    # ``functools.partialmethod`` is initialized in ``__init__`` up to Python 3.13
+    # and in ``__new__`` since Python 3.14: support both.
+
+    def __new__(cls, func, /, *args, **keywords):
+        name = keywords.pop("__name__", None)
+        if "__new__" in vars(partialmethod):
+            self = super().__new__(cls, func, *args, **keywords)
+        else:
+            self = super().__new__(cls)
+        self.__name__ = name
+        return self
+
+    def __init__(self, func, /, *args, **keywords):
+        keywords.pop("__name__", None)
+        if "__init__" in vars(partialmethod):
+            super().__init__(func, *args, **keywords)
 
     def __get__(self, obj, cls=None):
         res = super().__get__(obj, cls=cls)
